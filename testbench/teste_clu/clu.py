@@ -51,16 +51,49 @@ class Testbench:
     def write_pin(self, pin: int, value: int) -> bool:
         return self.write_pins([pin], value)
 
-    def write_pins(self, pin_list: list[int], value: int) -> bool:
+    def write_pins(self, pin_list: dict[int, int]) -> bool:
         pins: str = ""
-        for pin in pin_list:
+        for pin, value in pin_list.items():
             pins += f"{"b" if value == 0 else "B"}{pin}"
         self.fp.write(f"{pins}\n".encode())
         result = self.read_result()
         return result == "+OK"
 
-    def read_pin(self, pin_list: list[int]) -> list[int]:
-        pass
+    def write_pins_from_int(self, pin_list: list[int], value: int) -> bool:
+        pin_values = dict[int, int]()
+        for i in range(len(pin_list) - 1, -1, -1):
+            pin_values[pin_list[i]] = value & 1
+            value >>= 1
+        return self.write_pins(pin_values)
+
+    def read_pin(self, pin: int) -> Optional[int]:
+        result = self.read_pins([pin])
+        if result is None or len(result) != 1:
+            return None
+        return result[0]
+
+    def read_pins(self, pin_list: list[int]) -> Optional[list[int]]:
+        bits = ""
+        result = list[int]()
+        for pin in pin_list:
+            bits += f"r{pin}"
+        self.tb.fp.write(f"{bits}\n".encode())
+        read_result = self.tb.read_result().strip().split()
+        if len(read_result) != 2 or read_result[1] != "+OK":
+            return None
+        for c in read_result[0]:
+            if c == "B" or c == "b":
+                result.append(0 if c == "b" else 1)
+        return result
+
+    def read_pins_to_int(self, pin_list: list[int]) -> int:
+        pins_list = self.read_pins(pin_list)
+        if pins_list is None:
+            return None
+        result = 0
+        for bit in pins_list:
+            result = (result << 1) | bit
+        return result
 
 class Testbench_CLU:
     tb: Testbench = None
@@ -86,6 +119,8 @@ class Testbench_CLU:
     pin_int_mask = 37
     # write address
     pins_write_address = [22, 21, 20, 19, 18]
+    # full address
+    pins_address = [8, 32]
     # read address
     pins_read_address = [47, 46, 45, 44, 43]
 
@@ -93,13 +128,13 @@ class Testbench_CLU:
         self.tb = tb
         self.tb.power(2)
         self.tb.set_pin_direction(self.pins_data, "o")
-        self.tb.set_pin_direction(self.pins_addr, "i")
+        self.tb.set_pin_direction(self.pins_address, "i")
+        self.tb.set_pin_direction(self.pins_write_address, "i")
+        self.tb.set_pin_direction(self.pins_read_address, "i")
         self.tb.set_pin_direction([self.pin_break,self.pin_pclr, self.pin_pcia], "i")
         self.tb.set_pin_direction([self.pin_reset, self.pin_clock, self.pin_int_requested], "o")
         self.tb.set_pin_direction([self.pin_ula_enable, self.pin_write_enable], "i")
-        self.tb.set_pin_direction([self.pin_zero_flag, self.pin_carry_flag, self.pin_overflow_flag, self.pin_negative_flag, self.pin_int_mask], "i")
-        self.tb.set_pin_direction(self.pins_write_address, "i")
-        self.tb.set_pin_direction(self.pins_read_address, "i")
+        self.tb.set_pin_direction([self.pin_zero_flag, self.pin_carry_flag, self.pin_overflow_flag, self.pin_negative_flag, self.pin_int_mask], "o")
 
     def clock(self, ticks: int = 1, delay: float = 0.1):
         for _ in range(0, ticks):
@@ -119,64 +154,60 @@ class Testbench_CLU:
         self.tb.write_pin(self.pin_reset, 0)
         sleep(0.1)
 
-    def write_data(self, value: int):
-        bits = ""
-        for pin in self.pins_data:
-            bits += f"{"b" if (value & 0x80) == 0 else "B"}{pin}"
-            value <<= 1
-        self.tb.fp.write(f"{bits}\n".encode())
-        result = self.tb.read_result().strip()
-        return result == "+OK"
+    def interrupt(self):
+        pass
 
-    def read_wr_addr(self) -> int:
-        bits = ""
-        value = 0
-        for pin in self.pins_write_address:
-            bits += f"r{pin}"
-        self.tb.fp.write(f"{bits}\n".encode())
-        result = self.tb.read_result().strip().split()
-        if len(result) != 2 or result[1] != "+OK":
-            return -1
-        for c in result[0]:
-            if c == "B":
-                value = (value << 1) | 1
-            elif c == "b":
-                value = (value << 1)
-        return value
+    def write_data(self, value: int) -> bool:
+        return self.tb.write_pins_from_int(self.pins_data, value)
+
+    def read_wr_addr(self) -> Optional[int]:
+        return self.tb.read_pins_to_int(self.pins_write_address)
 
     def read_rd_addr(self) -> int:
-        bits = ""
-        value = 0
-        for pin in self.pins_read_address:
-            bits += f"r{pin}"
-        self.tb.fp.write(f"{bits}\n".encode())
-        result = self.tb.read_result().strip().split()
-        if len(result) != 2 or result[1] != "+OK":
-            return -1
-        for c in result[0]:
-            if c == "B":
-                value = (value << 1) | 1
-            elif c == "b":
-                value = (value << 1)
-        return value
+        return self.tb.read_pins_to_int(self.pins_read_address)
 
     def read_addr(self) -> int:
-        bits = ""
-        value = 0
-        for pin in self.pins_addr:
-            bits += f"r{pin}"
-        self.tb.fp.write(f"{bits}\n".encode())
-        print(f"read bits: {bits}")
-        result = self.tb.read_result().strip().split()
-        print(f"read result: {result}")
-        if len(result) != 2 or result[1] != "+OK":
-            return -1
-        for c in result[0]:
-            if c == "B":
-                value = (value << 1) | 1
-            elif c == "b":
-                value = (value << 1)
-        return value
+        return self.tb.read_pins_to_int(self.pins_address)
+
+    def read_break(self) -> int:
+        return self.tb.read_pin(self.pin_break)[0]
+
+    def read_pclr(self) -> int:
+        return self.tb.read_pin(self.pin_pclr)[0]
+
+    def read_pcia(self) -> int:
+        return self.tb.read_pin(self.pin_pcia)[0]
+
+    def read_ula_enable(self) -> int:
+        return self.tb.read_pin(self.pin_ula_enable)[0]
+
+    def read_write_enable(self) -> int:
+        return self.tb.read_pin(self.pin_write_enable)[0]
+
+    def zero_flag(self, value: int):
+        self.tb.write_pin(self.pin_zero_flag, value)
+
+    def carry_flag(self, value: int):
+        self.tb.write_pin(self.pin_carry_flag, value)
+
+    def overflow_flag(self, value: int):
+        self.tb.write_pin(self.pin_overflow_flag, value)
+
+    def negative_flag(self, value: int):
+        self.tb.write_pin(self.pin_negative_flag, value)
+
+    def int_mask(self, value: int):
+        self.tb.write_pin(self.pin_int_mask, value)
+
+def pin_assert(signal: str, value_found: int, value_expected: int):
+    print("[OK]" if value_found == value_expected else "[ERR]", end="")
+    print(f" {signal}: found {value_found}, expected {value_expected}")
+
+def check_fetch(clu: Testbench_CLU):
+    rd_addr = clu.read_rd_addr()
+    write_enable = clu.read_write_enable()
+    pin_assert("rd_addr", rd_addr, 8)
+    pin_assert("write_enable", write_enable, 0)
 
 def main():
     print("Inicializando a Testbench")
@@ -190,19 +221,123 @@ def main():
 
     # clock de sincronização
     clu.clock()
+    clu.clock()
 
     # avança para o segundo ciclo de reset
-    clu.clock()
+    print("RESET LOW")
     wr_addr = clu.read_wr_addr()
     rd_addr = clu.read_rd_addr()
     addr = clu.read_addr()
+    pin_assert("wr_addr", wr_addr, 24)
+    pin_assert("rd_addr", rd_addr, 14)
+    pin_assert("addr", addr, 2)
 
+    clu.clock()
 
-    print(f"Write Address: {wr_addr}")
-    print(f"Read Address: {rd_addr}")
-    print(f"Address: {addr}")
+    print("RESET HIGH")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    addr = clu.read_addr()
+    wr_enable = clu.read_write_enable()
+    ula_enable = clu.read_ula_enable()
+    pin_assert("wr_addr", wr_addr, 25)
+    pin_assert("rd_addr", rd_addr, 14)
+    pin_assert("addr", addr, 3)
+    pin_assert("wr_enable", wr_enable, 1)
+    pin_assert("ula_enable", ula_enable, 0)
 
+    clu.clock()
 
+    # instrução NOP
+    print("FETCH -> NOP")
+    clu.write_data(0x00)
+    check_fetch()
 
+    clu.clock()
+
+    # instrução EI
+    print("FETCH -> EI")
+    clu.write_data(0x02)
+    check_fetch()
+
+    clu.clock()
+
+    # valida se o INT_MASK foi ativado
+    int_mask = clu.read_int_mask()
+    pin_assert("int_mask", int_mask, 1)
+
+    # instrução DI
+    print("FETCH -> DI")
+    clu.write_data(0x03)
+    check_fetch()
+
+    clu.clock()
+
+    # valida se o INT_MASK foi desativado
+    int_mask = clu.read_int_mask()
+    pin_assert("int_mask", int_mask, 0)
+
+    # instrução BREAK
+    print("FETCH -> BREAK")
+    clu.write_data(0x05)
+
+    clu.halfclock(1)
+
+    # valida se o BREAK foi ativado
+    sig_break = clu.read_break()
+    pin_assert("break", sig_break, 1)
+
+    clu.halfclock(0)
+    # valida se o BREAK foi desativado
+    sig_break = clu.read_break()
+    pin_assert("break", sig_break, 0)
+
+    # TODO: testar HALT, SWLR e SWIA
+
+    # instrução MOV r8,r8
+    print("MOV r8,r8")
+    print("FETCH -> /RD 2")
+    clu.write_data(0x22)
+    check_fetch()
+    clu.clock()
+    print("FETCH -> /WRB 1")
+    clu.write_data(0xA1)
+    check_fetch()
+    clu.clock()
+    print("LOW CYCLE")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    wr_enable = clu.read_write_enable()
+    pin_assert("wr_addr", wr_addr, 1)
+    pin_assert("rd_addr", rd_addr, 2)
+    pin_assert("wr_enable", wr_enable, 1)
+
+    # instrução MOV r16,r16
+    print("MOV r16,r16")
+    print("FETCH -> /RD 6")
+    clu.write_data(0x26)
+    check_fetch()
+    clu.clock()
+    print("FETCH -> /WRW 2")
+    clu.write_data(0xC2)
+    check_fetch()
+    clu.clock()
+    print("LOW CYCLE")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    wr_enable = clu.read_write_enable()
+    pin_assert("wr_addr", wr_addr, 2)
+    pin_assert("rd_addr", rd_addr, 6)
+    pin_assert("wr_enable", wr_enable, 1)
+    clu.clock()
+    print("HIGH CYCLE")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    wr_enable = clu.read_write_enable()
+    pin_assert("wr_addr", wr_addr, 3)
+    pin_assert("rd_addr", rd_addr, 7)
+    pin_assert("wr_enable", wr_enable, 1)
+
+    clu.clock()
 
 main()
