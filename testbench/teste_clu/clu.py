@@ -154,8 +154,8 @@ class Testbench_CLU:
         self.tb.write_pin(self.pin_reset, 0)
         sleep(0.1)
 
-    def interrupt(self):
-        pass
+    def interrupt(self, value: int) -> bool:
+        return self.tb.write_pins_from_int(self.pin_int_requested, value)
 
     def write_data(self, value: int) -> bool:
         return self.tb.write_pins_from_int(self.pins_data, value)
@@ -196,18 +196,309 @@ class Testbench_CLU:
     def negative_flag(self, value: int):
         self.tb.write_pin(self.pin_negative_flag, value)
 
-    def int_mask(self, value: int):
-        self.tb.write_pin(self.pin_int_mask, value)
+    def int_mask(self) -> int:
+        return self.tb.read_pin(self.pin_int_mask)[0]
+
+    def check_fetch(self) -> int:
+        rd_addr = self.read_rd_addr()
+        write_enable = self.read_write_enable()
+        return 1 if (rd_addr == 8 and write_enable == 0) else 0
 
 def pin_assert(signal: str, value_found: int, value_expected: int):
     print("[OK]" if value_found == value_expected else "[ERR]", end="")
     print(f" {signal}: found {value_found}, expected {value_expected}")
 
-def check_fetch(clu: Testbench_CLU):
+def try_reset(clu: Testbench_CLU):
+    clu.clock()
+
+    # avança para o segundo ciclo de reset
+    for cycle in range(2):
+        print(f"RESET {"LOW" if cycle == 0 else "HIGH"}")
+        wr_addr = clu.read_wr_addr()
+        rd_addr = clu.read_rd_addr()
+        addr = clu.read_addr()
+        wr_enable = clu.read_write_enable()
+        ula_enable = clu.read_ula_enable()
+        pin_assert("wr_addr", wr_addr, 24 + cycle)
+        pin_assert("rd_addr", rd_addr, 14)
+        pin_assert("addr", addr, 2 + cycle)
+        pin_assert("wr_enable", wr_enable, 1)
+        pin_assert("ula_enable", ula_enable, 0)
+        clu.clock()
+
+def try_nop(clu: Testbench_CLU):
+    # instrução NOP
+    print("FETCH -> NOP")
+    clu.write_data(0x00)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+def try_ei(clu: Testbench_CLU):
+    # instrução EI
+    print("FETCH -> EI")
+    clu.write_data(0x02)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # valida se o INT_MASK foi ativado
+    int_mask = clu.int_mask()
+    pin_assert("int_mask", int_mask, 1)
+
+def try_di(clu: Testbench_CLU):
+    # instrução DI
+    print("FETCH -> DI")
+    clu.write_data(0x03)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # valida se o INT_MASK foi desativado
+    int_mask = clu.int_mask()
+    pin_assert("int_mask", int_mask, 0)
+
+def try_break(clu: Testbench_CLU):
+    # instrução BREAK
+    print("FETCH -> BREAK")
+    clu.write_data(0x05)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.halfclock(1)
+
+    # valida se o BREAK foi ativado
+    sig_break = clu.read_break()
+    pin_assert("break", sig_break, 1)
+
+    clu.halfclock(0)
+    # valida se o BREAK foi desativado
+    sig_break = clu.read_break()
+    pin_assert("break", sig_break, 0)
+
+def try_halt(clu: Testbench_CLU):
+    # instrução HALT
+    print("FETCH -> HALT")
+    clu.write_data(0x04)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # valida se o HALT foi ativado
+    sig_fetch = 0
+    for _ in range(16):
+        clu.clock()
+        sig_fetch = clu.check_fetch()
+        if sig_fetch == 1:
+            break
+
+    pin_assert("halt", sig_fetch, 0)
+
+    if sig_fetch == 0:
+        clu.reset()
+        clu.clock(4)
+
+def try_swlr(clu: Testbench_CLU):
+    # instrução SWLR
+    print("FETCH -> SWLR")
+    clu.write_data(0x86)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # valida se PCLR foi ativado
+    pclr = clu.read_pclr()
+    pin_assert("pclr", pclr, 1)
+
+    clu.clock()
+    # valida se PCLR foi desativado
+    pclr = clu.read_pclr()
+    pin_assert("pclr", pclr, 0)
+
+def try_swia(clu: Testbench_CLU):
+    # instrução SWLR
+    print("FETCH -> SWIA")
+    clu.write_data(0x87)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # valida se PCIA foi ativado
+    pcia = clu.read_pcia()
+    pin_assert("pcia", pcia, 1)
+
+    clu.clock()
+    # valida se PCIA foi desativado
+    pcia = clu.read_pcia()
+    pin_assert("pcia", pcia, 0)
+
+def try_mov_r8_r8(clu: Testbench_CLU):
+    # instrução MOV r8,r8
+    print("MOV r8,r8")
+    print("FETCH -> /RD 2")
+    clu.write_data(0x22)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("FETCH -> /WRB 1")
+    clu.write_data(0xA1)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("LOW CYCLE")
+    wr_addr = clu.read_wr_addr()
     rd_addr = clu.read_rd_addr()
-    write_enable = clu.read_write_enable()
+    wr_enable = clu.read_write_enable()
+    pin_assert("wr_addr", wr_addr, 1)
+    pin_assert("rd_addr", rd_addr, 2)
+    pin_assert("wr_enable", wr_enable, 1)
+    clu.clock()
+
+def try_mov_r16_r16(clu: Testbench_CLU):
+    # instrução MOV r16,r16
+    print("MOV r16,r16")
+    print("FETCH -> /RD 6")
+    clu.write_data(0x26)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("FETCH -> /WRW 2")
+    clu.write_data(0xC2)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    for cycle in range(2):
+        print(f"{"LOW" if cycle == 0 else "HIGH"} CYCLE")
+        wr_addr = clu.read_wr_addr()
+        rd_addr = clu.read_rd_addr()
+        wr_enable = clu.read_write_enable()
+        pin_assert("wr_addr", wr_addr, 2 + cycle)
+        pin_assert("rd_addr", rd_addr, 6 + cycle)
+        pin_assert("wr_enable", wr_enable, 1)
+        clu.clock()
+
+def try_ld_r8_im(clu: Testbench_CLU):
+    # instrução LD r8,im
+    print("LD r8,im")
+    print("FETCH -> /RD 8")
+    clu.write_data(0x28)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("FETCH -> /WRB 1")
+    clu.write_data(0xA1)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("LOW CYCLE")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    wr_enable = clu.read_write_enable()
+    pin_assert("wr_addr", wr_addr, 1)
     pin_assert("rd_addr", rd_addr, 8)
-    pin_assert("write_enable", write_enable, 0)
+    pin_assert("wr_enable", wr_enable, 1)
+    clu.clock()
+
+def try_ld_r16_im(clu: Testbench_CLU):
+    # instrução LD r16,im
+    print("LD r16,im")
+    print("FETCH -> /RD 8")
+    clu.write_data(0x28)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("FETCH -> /WRB 2")
+    clu.write_data(0xC2)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    for cycle in range(2):
+        print(f"{"LOW" if cycle == 0 else "HIGH"} CYCLE")
+        wr_addr = clu.read_wr_addr()
+        rd_addr = clu.read_rd_addr()
+        wr_enable = clu.read_write_enable()
+        pin_assert("wr_addr", wr_addr, 2 + cycle)
+        pin_assert("rd_addr", rd_addr, 8 + cycle)
+        pin_assert("wr_enable", wr_enable, 1)
+        clu.clock()
+
+def try_add(clu: Testbench_CLU):
+    # instrução ADD r8
+    print("ADD r8")
+    print("FETCH -> /RD 1")
+    clu.write_data(0x21)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("FETCH -> /ULA 0")
+    clu.write_data(0xE0)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    print("LOW CYCLE")
+    wr_addr = clu.read_wr_addr()
+    rd_addr = clu.read_rd_addr()
+    wr_enable = clu.read_write_enable()
+    ula_enable = clu.read_ula_enable()
+    pin_assert("wr_addr", wr_addr, 0)
+    pin_assert("rd_addr", rd_addr, 1)
+    pin_assert("wr_enable", wr_enable, 0)
+    pin_assert("ula_enable", ula_enable, 1)
+    clu.clock()
+
+def try_jz(clu: Testbench_CLU):
+    # instrução JZ
+    for caso in range(2):
+        print(f"JZ - caso {"false" if caso == 0 else "true"}")
+
+        clu.carry_flag(0)
+        clu.overflow_flag(0)
+        clu.negative_flag(0)
+        clu.zero_flag(caso)
+        # Z->1E NZ->0E
+        # C->1D NC->0D
+        # O->1C NO->0C
+        # N->1B NN->0B
+        print("FETCH -> /RD 6")
+        clu.write_data(0x26)
+        pin_assert("fetch", clu.check_fetch(), 1)
+        clu.clock()
+        print("FETCH -> /COND 0x1E")
+        clu.write_data(0x7E)
+        pin_assert("fetch", clu.check_fetch(), 1)
+        clu.clock()
+        print("FETCH -> /WRB 24")
+        clu.write_data(0xD8)
+        pin_assert("fetch", clu.check_fetch(), 1)
+        clu.clock()
+
+        for cycle in range(2):
+            print(f"{"LOW" if cycle == 0 else "HIGH"} CYCLE")
+            wr_addr = clu.read_wr_addr()
+            rd_addr = clu.read_rd_addr()
+            wr_enable = clu.read_write_enable()
+            pin_assert("wr_addr", wr_addr, 2 + cycle)
+            pin_assert("rd_addr", rd_addr, 8 + cycle)
+            pin_assert("wr_enable", wr_enable, caso)
+            clu.clock()
+
+def try_interrupt(clu: Testbench_CLU):
+    # tratamento de interrupção
+    print("INTERRUPT")
+    # instrução EI
+    print("FETCH -> EI")
+    clu.write_data(0x02)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+    clu.interrupt(1)
+    # instrução NOP
+    print("FETCH -> NOP")
+    clu.write_data(0x00)
+    pin_assert("fetch", clu.check_fetch(), 1)
+    clu.clock()
+
+    # agora, a CLU deve ter sido desviada para o tratador de interrupção
+    print("INTR FETCH")
+    pin_assert("fetch", clu.check_fetch(), 0)
+    clu.halfclock()
+    pin_assert("pcia", clu.read_pcia(), 1)
+    pin_assert("pcia", clu.read_pcia(), 1)
+    pin_assert("int_mask", clu.int_mask(), 0)
+    clu.halfclock()
+
+    # avança para o segundo ciclo de interrupt
+    for cycle in range(2):
+        print(f"INTR {"LOW" if cycle == 0 else "HIGH"}")
+        pin_assert("wr_addr", clu.read_wr_addr(), 24 + cycle)
+        pin_assert("rd_addr", clu.read_rd_addr(), 14)
+        pin_assert("addr", clu.read_addr(), 0 + cycle)
+        pin_assert("wr_enable", clu.read_write_enable(), 1)
+        pin_assert("ula_enable", clu.read_ula_enable(), 0)
+        clu.clock()
 
 def main():
     print("Inicializando a Testbench")
@@ -221,123 +512,27 @@ def main():
 
     # clock de sincronização
     clu.clock()
-    clu.clock()
 
-    # avança para o segundo ciclo de reset
-    print("RESET LOW")
-    wr_addr = clu.read_wr_addr()
-    rd_addr = clu.read_rd_addr()
-    addr = clu.read_addr()
-    pin_assert("wr_addr", wr_addr, 24)
-    pin_assert("rd_addr", rd_addr, 14)
-    pin_assert("addr", addr, 2)
+    try_reset(clu)
+    try_nop(clu)
+    try_ei(clu)
+    try_di(clu)
+    try_break(clu)
 
-    clu.clock()
+    try_halt(clu)
+    try_swlr(clu)
+    try_swia(clu)
 
-    print("RESET HIGH")
-    wr_addr = clu.read_wr_addr()
-    rd_addr = clu.read_rd_addr()
-    addr = clu.read_addr()
-    wr_enable = clu.read_write_enable()
-    ula_enable = clu.read_ula_enable()
-    pin_assert("wr_addr", wr_addr, 25)
-    pin_assert("rd_addr", rd_addr, 14)
-    pin_assert("addr", addr, 3)
-    pin_assert("wr_enable", wr_enable, 1)
-    pin_assert("ula_enable", ula_enable, 0)
+    try_mov_r8_r8(clu)
+    try_mov_r16_r16(clu)
 
-    clu.clock()
+    try_ld_r8_im(clu)
+    try_ld_r16_im(clu)
 
-    # instrução NOP
-    print("FETCH -> NOP")
-    clu.write_data(0x00)
-    check_fetch()
+    try_add(clu)
 
-    clu.clock()
+    try_jz(clu)
 
-    # instrução EI
-    print("FETCH -> EI")
-    clu.write_data(0x02)
-    check_fetch()
-
-    clu.clock()
-
-    # valida se o INT_MASK foi ativado
-    int_mask = clu.read_int_mask()
-    pin_assert("int_mask", int_mask, 1)
-
-    # instrução DI
-    print("FETCH -> DI")
-    clu.write_data(0x03)
-    check_fetch()
-
-    clu.clock()
-
-    # valida se o INT_MASK foi desativado
-    int_mask = clu.read_int_mask()
-    pin_assert("int_mask", int_mask, 0)
-
-    # instrução BREAK
-    print("FETCH -> BREAK")
-    clu.write_data(0x05)
-
-    clu.halfclock(1)
-
-    # valida se o BREAK foi ativado
-    sig_break = clu.read_break()
-    pin_assert("break", sig_break, 1)
-
-    clu.halfclock(0)
-    # valida se o BREAK foi desativado
-    sig_break = clu.read_break()
-    pin_assert("break", sig_break, 0)
-
-    # TODO: testar HALT, SWLR e SWIA
-
-    # instrução MOV r8,r8
-    print("MOV r8,r8")
-    print("FETCH -> /RD 2")
-    clu.write_data(0x22)
-    check_fetch()
-    clu.clock()
-    print("FETCH -> /WRB 1")
-    clu.write_data(0xA1)
-    check_fetch()
-    clu.clock()
-    print("LOW CYCLE")
-    wr_addr = clu.read_wr_addr()
-    rd_addr = clu.read_rd_addr()
-    wr_enable = clu.read_write_enable()
-    pin_assert("wr_addr", wr_addr, 1)
-    pin_assert("rd_addr", rd_addr, 2)
-    pin_assert("wr_enable", wr_enable, 1)
-
-    # instrução MOV r16,r16
-    print("MOV r16,r16")
-    print("FETCH -> /RD 6")
-    clu.write_data(0x26)
-    check_fetch()
-    clu.clock()
-    print("FETCH -> /WRW 2")
-    clu.write_data(0xC2)
-    check_fetch()
-    clu.clock()
-    print("LOW CYCLE")
-    wr_addr = clu.read_wr_addr()
-    rd_addr = clu.read_rd_addr()
-    wr_enable = clu.read_write_enable()
-    pin_assert("wr_addr", wr_addr, 2)
-    pin_assert("rd_addr", rd_addr, 6)
-    pin_assert("wr_enable", wr_enable, 1)
-    clu.clock()
-    print("HIGH CYCLE")
-    wr_addr = clu.read_wr_addr()
-    rd_addr = clu.read_rd_addr()
-    wr_enable = clu.read_write_enable()
-    pin_assert("wr_addr", wr_addr, 3)
-    pin_assert("rd_addr", rd_addr, 7)
-    pin_assert("wr_enable", wr_enable, 1)
-
-    clu.clock()
+    try_interrupt(clu)
 
 main()

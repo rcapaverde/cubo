@@ -11505,7 +11505,7 @@
 		)
 		(uuid f040b7ba-2ec9-431b-8dbd-8fe5f0cd9cc7)
 	)
-	(text "opcode 1: SOURCE/INT\nF => UC_int_ready + UC_save_src_reg + UC_clear_cond_reg\nL => UC_restart_cycle\n"
+	(text "opcode 1: SOURCE/INT\nF => int_ready + save_src_reg + clear_cond_reg\nL => restart_cycle\n"
 		(exclude_from_sim no)
 		(at 468.884 211.328 0)
 		(effects
@@ -11516,7 +11516,7 @@
 		)
 		(uuid "06e58bea-bd33-4d41-b15c-ba1a08a7a4c5")
 	)
-	(text "opcode 2: SOURCE\nF => UC_save_src_reg\nL => UC_restart_cycle\n"
+	(text "opcode 2: SOURCE\nF => save_src_reg\nL => restart_cycle\n"
 		(exclude_from_sim no)
 		(at 469.138 218.694 0)
 		(effects
@@ -11537,6 +11537,17 @@
 			(justify left)
 		)
 		(uuid "0fe14986-1a1d-4609-a242-e7c38269b150")
+	)
+	(text "UC_clear_cond_reg\ndeveria estar em /S, \nnão em /R"
+		(exclude_from_sim no)
+		(at 137.414 389.89 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "24d7563a-a0c0-4448-9c11-604b1a40bb86")
 	)
 	(text "write to"
 		(exclude_from_sim no)
@@ -11612,7 +11623,7 @@
 		)
 		(uuid "aab0b3db-e441-4958-8c6c-e410ce93dc45")
 	)
-	(text "opcode R: RESET\nF => UC_clear_cond_reg\nL => UC_write_to_pc + UC_read_mem_const\nH => UC_write_to_pc + UC_read_mem_const\n* falta UC_clear_interrupt_mask"
+	(text "opcode R: RESET\nF => clear_cond_reg\nL => write_to_pc + read_mem_const + write_enable\nH => write_to_pc + read_mem_const + write_enable"
 		(exclude_from_sim no)
 		(at 470.154 280.162 0)
 		(effects
@@ -11634,7 +11645,7 @@
 		)
 		(uuid "c3b8536a-e7b9-47bf-8156-469d99d97559")
 	)
-	(text "opcode I: INTERRUPT\nF => UC_pcia_swap\nL => UC_write_to_pc + UC_read_mem_const\nH => UC_write_to_pc + UC_read_mem_const\n"
+	(text "opcode I: INTERRUPT\nF => pcia_swap + disable_int\nL => write_to_pc + read_mem_const + write_enable\nH => write_to_pc + read_mem_const + write_enable\n"
 		(exclude_from_sim no)
 		(at 469.9 269.494 0)
 		(effects
@@ -11656,7 +11667,7 @@
 		)
 		(uuid "e6f6dd30-8c4c-4fb5-87d3-05a1d8c251b1")
 	)
-	(text "opcode 0: SHORT CONTROL\nF => UC_int_ready + UC_extended_opcode\nL => UC_restart_cycle"
+	(text "opcode 0: SHORT CONTROL\nF => int_ready + extended_opcode\nL => restart_cycle"
 		(exclude_from_sim no)
 		(at 468.884 202.692 0)
 		(effects
@@ -11667,7 +11678,7 @@
 		)
 		(uuid "f70d4167-1161-4aaf-b0b9-53a4e6daebdd")
 	)
-	(text "opcode 5: TRANSFER BYTE\nL => UC_read_addr_src_reg + UC_write_enable\nH => UC_restart_cycle\n"
+	(text "opcode 5: TRANSFER BYTE\nL => read_addr_src_reg + write_enable\nH => restart_cycle\n"
 		(exclude_from_sim no)
 		(at 469.9 243.84 0)
 		(effects
@@ -11778,10 +11789,10 @@
 		)
 		(uuid "43cb1bb2-b838-4f23-82fd-f247bfb9ae96")
 	)
-	(text_box "int_ready: habilita o desvio para o tratador de interrupções, caso INT_REQUEST\nsave_src_reg: salva INS4-INS0 em RD_ADDR\nrestart_cycle: encerra o tratamento da instrução e reinicia um novo ciclo com fetch\nsave_cond_reg: compara os flags com INS3-INS0, com base em INS4, e salva o resultado no COND FLAG (que afetará a próxima instrução)\npcia_swap: inverte o conteúdo dos registradores PC e IA\nwrite_to_pc: coloca o endereço de PC no WR_ADDR\nwrite_enable: coloca no barramento o sinal WRITE_ENABLE\nclear_cond_reg: limpa o COND FLAG\nula_enable: coloca no barramento o sinal ULA_ENABLE\nextended_code: habilita o tratamento de opcode extendido, com base no conteúdo de INS4-INS0\nread_addr_src_reg: coloca o conteúdo de SRC REG no RD_ADDR\nread_mem_const: coloca no barramento de endereço o valor FFFx (x variando de C a F)\nconst_boot_addr: quando read_mem_const, zera o bit 1 do endereço (ou seja, ele poderá ser FFFC ou FFFD)"
+	(text_box "int_ready: habilita o desvio para o tratador de interrupções, caso INT_REQUEST\n\nsave_src_reg: salva INS4-INS0 em RD_ADDR\n\nrestart_cycle: encerra o tratamento da instrução e reinicia um novo ciclo com fetch\n\nsave_cond_reg: compara os flags com INS3-INS0, com base em INS4, e salva o resultado no COND FLAG (que afetará a próxima instrução)\n\npcia_swap: inverte o conteúdo dos registradores PC e IA\n\nwrite_to_pc: coloca o endereço de PC no WR_ADDR\n\nwrite_enable: coloca no barramento o sinal WRITE_ENABLE\n\nclear_cond_reg: limpa o COND FLAG\n\nula_enable: coloca no barramento o sinal ULA_ENABLE\n\nextended_code: habilita o tratamento de opcode extendido, com base no conteúdo de INS4-INS0\n\nread_addr_src_reg: coloca o conteúdo de SRC REG no RD_ADDR\n\nread_mem_const: coloca no barramento de endereço o valor FFFx (x variando de C a F)\n\ndisable_int: "
 		(exclude_from_sim no)
-		(at 523.24 238.76 0)
-		(size 52.07 53.34)
+		(at 523.24 201.93 0)
+		(size 52.07 90.17)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -14121,6 +14132,16 @@
 			(type default)
 		)
 		(uuid "488f518d-9a80-4508-bd17-10077ebc1e75")
+	)
+	(polyline
+		(pts
+			(xy 109.22 387.35) (xy 135.89 389.89)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "49bcc4c0-b34b-42b1-9509-582f714a6337")
 	)
 	(wire
 		(pts
@@ -20961,7 +20982,7 @@
 		)
 	)
 	(global_label "INT_MASK_FLAG"
-		(shape output)
+		(shape input)
 		(at 431.8 190.5 0)
 		(fields_autoplaced yes)
 		(effects
@@ -24129,7 +24150,7 @@
 		)
 	)
 	(global_label "INT_REQUEST"
-		(shape input)
+		(shape output)
 		(at 431.8 149.86 0)
 		(fields_autoplaced yes)
 		(effects
