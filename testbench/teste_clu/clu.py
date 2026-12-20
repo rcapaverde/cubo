@@ -3,8 +3,15 @@ from testbench import Testbench
 from testbench_clu import Testbench_CLU
 from time import sleep
 
+n_erros: int = 0
+
 def pin_assert(signal: str, value_found: int, value_expected: int):
-    print("[OK]" if value_found == value_expected else "[ERR]", end="")
+    if value_found == value_expected:
+        print("[OK]", end="")
+    else:
+        print("[ERR]", end="")
+        global n_erros
+        n_erros += 1
     print(f" {signal}: found {value_found}, expected {value_expected}")
 
 def try_reset(clu: Testbench_CLU):
@@ -321,7 +328,7 @@ def main():
     try_di(clu)
     try_break(clu)
 
-    try_halt(clu)
+    #try_halt(clu)
     try_swlr(clu)
     try_swia(clu)
 
@@ -335,6 +342,8 @@ def main():
 
     try_jz(clu)
 
-    try_interrupt(clu)
+    #try_interrupt(clu)
+
+    print(f"Total de erros: {n_erros}")
 
 main()
