@@ -11538,17 +11538,6 @@
 		)
 		(uuid "0fe14986-1a1d-4609-a242-e7c38269b150")
 	)
-	(text "UC_clear_cond_reg\ndeveria estar em /S, \nnão em /R"
-		(exclude_from_sim no)
-		(at 137.414 389.89 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "24d7563a-a0c0-4448-9c11-604b1a40bb86")
-	)
 	(text "write to"
 		(exclude_from_sim no)
 		(at 257.048 16.51 0)
@@ -11749,6 +11738,27 @@
 		)
 		(uuid "1bb31e9c-c502-42bf-b0ca-6d8329cfb53a")
 	)
+	(text_box "Possível falha estrutural:\nnão há como resetar o select_code_int"
+		(exclude_from_sim no)
+		(at 217.17 127 0)
+		(size 30.48 8.89)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 255 133 147 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "2800e1b8-1f7e-4a9b-bab9-eb68fae3d0ba")
+	)
 	(text_box "Quando ~{UC_read_mem_const}, o endereço no barramento poderá ser:\nFFFC: low cycle\nFFFD: high cycle\nFFFE: low cycle durante o reset*\nFFFF: high cycle durante o reset*\n* select_opcode_reset indica a execução de um reset"
 		(exclude_from_sim no)
 		(at 328.93 144.78 0)
@@ -11788,6 +11798,27 @@
 			(justify left top)
 		)
 		(uuid "43cb1bb2-b838-4f23-82fd-f247bfb9ae96")
+	)
+	(text_box "Hipótese: UC_clear_cond_reg\ndeveria estar em /S, \nnão em /R\n\nInvestigação mostrou que não. Condição de reset é \"TRUE\" (ou seja, após reset ~{condition_true}=0)"
+		(exclude_from_sim no)
+		(at 133.35 383.54 0)
+		(size 41.91 16.51)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 255 133 147 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "662c285c-b56c-4fbd-8abf-9508f9504095")
 	)
 	(text_box "int_ready: habilita o desvio para o tratador de interrupções, caso INT_REQUEST\n\nsave_src_reg: salva INS4-INS0 em RD_ADDR\n\nrestart_cycle: encerra o tratamento da instrução e reinicia um novo ciclo com fetch\n\nsave_cond_reg: compara os flags com INS3-INS0, com base em INS4, e salva o resultado no COND FLAG (que afetará a próxima instrução)\n\npcia_swap: inverte o conteúdo dos registradores PC e IA\n\nwrite_to_pc: coloca o endereço de PC no WR_ADDR\n\nwrite_enable: coloca no barramento o sinal WRITE_ENABLE\n\nclear_cond_reg: limpa o COND FLAG\n\nula_enable: coloca no barramento o sinal ULA_ENABLE\n\nextended_code: habilita o tratamento de opcode extendido, com base no conteúdo de INS4-INS0\n\nread_addr_src_reg: coloca o conteúdo de SRC REG no RD_ADDR\n\nread_mem_const: coloca no barramento de endereço o valor FFFx (x variando de C a F)\n\ndisable_int: "
 		(exclude_from_sim no)
@@ -11848,6 +11879,48 @@
 			(justify left top)
 		)
 		(uuid "bc463460-0951-488b-a7d6-c11fa4d0825b")
+	)
+	(text_box "Outro erro: 74193 funciona diferente do simulador. ~{UC_halt} deve entrar em uma porta AND com ~{CLOCK}"
+		(exclude_from_sim no)
+		(at 60.96 62.23 0)
+		(size 33.02 10.16)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 255 133 147 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "d80fbe69-9ee3-4786-bee8-8902270d99ec")
+	)
+	(text_box "Erro aqui: ~{UC_restart_cycle} e ~{restart_cycle} precisam estar juntos, são um único sinal. Substituir a porta AND por um diodo"
+		(exclude_from_sim no)
+		(at 60.96 24.13 0)
+		(size 25.4 16.51)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 255 133 147 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "e6876cf7-85a8-4030-a5bc-361fb4a5ccc8")
 	)
 	(text_box "mem[const] = 01110 (14)\nMEMD_FROM_CONST\n(const = FFFC-FFFF)\n* tratamento de reset e interrupt"
 		(exclude_from_sim no)
@@ -12556,7 +12629,7 @@
 		(uuid "0e5ecfc5-846e-46cb-969a-635f2570da5b")
 	)
 	(no_connect
-		(at 419.1 167.64)
+		(at 419.1 194.31)
 		(uuid "1037a6ee-855b-4e06-989c-972f7056291f")
 	)
 	(no_connect
@@ -12588,7 +12661,7 @@
 		(uuid "323d0ff3-f27f-47c5-b327-fc94931efb78")
 	)
 	(no_connect
-		(at 431.8 193.04)
+		(at 431.8 163.83)
 		(uuid "33f35e37-1267-469e-a513-5e1a816901f1")
 	)
 	(no_connect
@@ -12596,7 +12669,7 @@
 		(uuid "4271ac3b-b281-4088-a4de-730bad8e97cc")
 	)
 	(no_connect
-		(at 419.1 190.5)
+		(at 419.1 161.29)
 		(uuid "42cd94d8-f8fe-4c23-8a47-7ea9c2ccb133")
 	)
 	(no_connect
@@ -12636,7 +12709,7 @@
 		(uuid "70b37fa5-e11f-4fdd-99c0-8c429085502b")
 	)
 	(no_connect
-		(at 419.1 195.58)
+		(at 419.1 166.37)
 		(uuid "7233e9fa-c235-46dc-87e3-341a31b1f8ac")
 	)
 	(no_connect
@@ -12692,7 +12765,7 @@
 		(uuid "b3b0ed0d-45ef-4ad7-9c63-d0c94a4f59a0")
 	)
 	(no_connect
-		(at 431.8 195.58)
+		(at 431.8 166.37)
 		(uuid "b94347c0-4406-4e27-bc25-f7259bd5175e")
 	)
 	(no_connect
@@ -12700,7 +12773,7 @@
 		(uuid "bc18d914-316d-4b51-a984-239bf16bf0ec")
 	)
 	(no_connect
-		(at 419.1 180.34)
+		(at 419.1 151.13)
 		(uuid "bed04f25-5266-4b4c-b89c-ee136c488813")
 	)
 	(no_connect
@@ -12756,7 +12829,7 @@
 		(uuid "f42ed715-56c8-4e32-898e-7f89ee33b1c5")
 	)
 	(no_connect
-		(at 419.1 185.42)
+		(at 419.1 156.21)
 		(uuid "fd286a7c-b15d-43cf-b9ba-d34edeeb18e0")
 	)
 	(no_connect
@@ -14353,6 +14426,16 @@
 		)
 		(uuid "55f751d4-6a3e-4fc8-92e2-7c348752697f")
 	)
+	(polyline
+		(pts
+			(xy 242.57 134.62) (xy 233.68 165.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "569bed53-a46a-427e-8b6e-d05f0987576e")
+	)
 	(wire
 		(pts
 			(xy 554.99 43.18) (xy 557.53 43.18)
@@ -14462,6 +14545,16 @@
 			(type default)
 		)
 		(uuid "5ed2c5c0-5756-4586-a391-45e83db2f511")
+	)
+	(polyline
+		(pts
+			(xy 85.09 38.1) (xy 96.52 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5f7045b5-b3f9-498d-a616-a480041d9727")
 	)
 	(wire
 		(pts
@@ -15892,6 +15985,16 @@
 			(type default)
 		)
 		(uuid "a319a774-f2f5-4ed2-a736-52d40377faf3")
+	)
+	(polyline
+		(pts
+			(xy 100.33 58.42) (xy 91.44 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a37e23f7-b660-4f3e-b061-cbf7ce82691b")
 	)
 	(wire
 		(pts
@@ -17837,7 +17940,7 @@
 	)
 	(global_label "WR_ADDR_1"
 		(shape input)
-		(at 419.1 157.48 180)
+		(at 419.1 184.15 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -17847,7 +17950,7 @@
 		)
 		(uuid "06c6fabb-f7f1-456c-b095-c8a271d30a31")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 405.3501 157.48 0)
+			(at 405.3501 184.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -18013,7 +18116,7 @@
 	)
 	(global_label "RD_ADDR_2"
 		(shape input)
-		(at 431.8 162.56 0)
+		(at 431.8 189.23 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -18023,7 +18126,7 @@
 		)
 		(uuid "0b12011b-ad6c-477e-8550-4f860a692b53")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.3685 162.56 0)
+			(at 445.3685 189.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -18783,7 +18886,7 @@
 	)
 	(global_label "ADDR_{0}"
 		(shape input)
-		(at 431.8 177.8 0)
+		(at 431.8 148.59 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -18793,7 +18896,7 @@
 		)
 		(uuid "1d5c9d56-40e9-4535-b221-3dbc9ae8aeac")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 440.7022 177.8 0)
+			(at 440.7022 148.59 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -18827,7 +18930,7 @@
 	)
 	(global_label "ULA_ENABLE"
 		(shape input)
-		(at 431.8 152.4 0)
+		(at 431.8 179.07 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -18837,7 +18940,7 @@
 		)
 		(uuid "1e083bf1-67e3-450d-8458-db2af293b1bb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 446.2152 152.4 0)
+			(at 446.2152 179.07 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -19025,7 +19128,7 @@
 	)
 	(global_label "NEGATIVE_FLAG"
 		(shape output)
-		(at 431.8 187.96 0)
+		(at 431.8 158.75 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -19035,7 +19138,7 @@
 		)
 		(uuid "2119b14a-b201-42f5-89ed-6eb208c9f9a7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 448.8762 187.96 0)
+			(at 448.8762 158.75 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -19245,7 +19348,7 @@
 	)
 	(global_label "~{UC_pcia_swap}"
 		(shape input)
-		(at 419.1 152.4 180)
+		(at 419.1 179.07 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -19255,7 +19358,7 @@
 		)
 		(uuid "2622c808-24b9-4c60-b5e6-a95dcf697f76")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 402.9311 152.4 0)
+			(at 402.9311 179.07 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -19289,7 +19392,7 @@
 	)
 	(global_label "ADDR_{1}"
 		(shape input)
-		(at 419.1 177.8 180)
+		(at 419.1 148.59 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -19299,7 +19402,7 @@
 		)
 		(uuid "2701c441-de03-4acd-ad25-c1fe8c530b0c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 410.1978 177.8 0)
+			(at 410.1978 148.59 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -19751,7 +19854,7 @@
 	)
 	(global_label "RESET"
 		(shape output)
-		(at 419.1 187.96 180)
+		(at 419.1 158.75 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -19761,7 +19864,7 @@
 		)
 		(uuid "3914c708-5294-4c96-9683-1df2d54051e7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 410.3697 187.96 0)
+			(at 410.3697 158.75 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -20587,7 +20690,7 @@
 	)
 	(global_label "RD_ADDR_4"
 		(shape input)
-		(at 431.8 167.64 0)
+		(at 431.8 194.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20597,7 +20700,7 @@
 		)
 		(uuid "4f6369f1-a224-49a2-a79a-d0fd87bf612d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.3685 167.64 0)
+			(at 445.3685 194.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -20983,7 +21086,7 @@
 	)
 	(global_label "INT_MASK_FLAG"
 		(shape input)
-		(at 431.8 190.5 0)
+		(at 431.8 161.29 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20993,7 +21096,7 @@
 		)
 		(uuid "5f249730-df6a-411e-843e-2371f400864a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 449.1181 190.5 0)
+			(at 449.1181 161.29 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -21599,7 +21702,7 @@
 	)
 	(global_label "OVERFLOW_FLAG"
 		(shape output)
-		(at 431.8 185.42 0)
+		(at 431.8 156.21 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -21609,7 +21712,7 @@
 		)
 		(uuid "6a5adece-069c-4669-b658-3a5e3138c597")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 449.9648 185.42 0)
+			(at 449.9648 156.21 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -21929,7 +22032,7 @@
 	)
 	(global_label "WR_ADDR_4"
 		(shape input)
-		(at 419.1 165.1 180)
+		(at 419.1 191.77 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -21939,7 +22042,7 @@
 		)
 		(uuid "73164728-271e-41c1-8a78-10945084f42c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 405.3501 165.1 0)
+			(at 405.3501 191.77 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22171,7 +22274,7 @@
 	)
 	(global_label "ZERO_FLAG"
 		(shape output)
-		(at 431.8 180.34 0)
+		(at 431.8 151.13 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -22181,7 +22284,7 @@
 		)
 		(uuid "799206ef-8e69-4858-9eeb-55739f9b35e8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.1871 180.34 0)
+			(at 445.1871 151.13 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22655,7 +22758,7 @@
 	)
 	(global_label "~{UC_pclr_swap}"
 		(shape input)
-		(at 419.1 149.86 180)
+		(at 419.1 176.53 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -22665,7 +22768,7 @@
 		)
 		(uuid "86927aa8-6487-405e-a945-896c829df973")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 403.2335 149.86 0)
+			(at 403.2335 176.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -23447,7 +23550,7 @@
 	)
 	(global_label "RD_ADDR_0"
 		(shape input)
-		(at 431.8 157.48 0)
+		(at 431.8 184.15 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -23457,7 +23560,7 @@
 		)
 		(uuid "9ba5f444-abb6-4de2-8834-ed86e42fe605")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.3685 157.48 0)
+			(at 445.3685 184.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -23535,7 +23638,7 @@
 	)
 	(global_label "WR_ADDR_3"
 		(shape input)
-		(at 419.1 162.56 180)
+		(at 419.1 189.23 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -23545,7 +23648,7 @@
 		)
 		(uuid "9eb76ef9-efe1-43b8-9151-0cff4b5cb3e1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 405.3501 162.56 0)
+			(at 405.3501 189.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -23909,7 +24012,7 @@
 	)
 	(global_label "~{UC_break}"
 		(shape input)
-		(at 419.1 182.88 180)
+		(at 419.1 153.67 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -23919,7 +24022,7 @@
 		)
 		(uuid "ab57dcd8-32d5-4576-a5a3-752b0c490900")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 407.3458 182.88 0)
+			(at 407.3458 153.67 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -24151,7 +24254,7 @@
 	)
 	(global_label "INT_REQUEST"
 		(shape output)
-		(at 431.8 149.86 0)
+		(at 431.8 176.53 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -24161,7 +24264,7 @@
 		)
 		(uuid "b1f1d7a0-cff1-47c7-b492-ff7eb649835a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 447.0618 149.86 0)
+			(at 447.0618 176.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -24195,7 +24298,7 @@
 	)
 	(global_label "CARRY_FLAG"
 		(shape output)
-		(at 431.8 182.88 0)
+		(at 431.8 153.67 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -24205,7 +24308,7 @@
 		)
 		(uuid "b2ca99bc-9993-4ee8-98e1-3695b21dd54f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 446.2153 182.88 0)
+			(at 446.2153 153.67 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -24437,7 +24540,7 @@
 	)
 	(global_label "WR_ADDR_0"
 		(shape input)
-		(at 419.1 154.94 180)
+		(at 419.1 181.61 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -24447,7 +24550,7 @@
 		)
 		(uuid "b7e51013-5479-452a-9492-f8855d5184c9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 405.3501 154.94 0)
+			(at 405.3501 181.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -24789,7 +24892,7 @@
 	)
 	(global_label "RD_ADDR_1"
 		(shape input)
-		(at 431.8 160.02 0)
+		(at 431.8 186.69 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -24799,7 +24902,7 @@
 		)
 		(uuid "c2c97104-abc6-4987-9d02-ccf0c6fdfdc4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.3685 160.02 0)
+			(at 445.3685 186.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -25229,7 +25332,7 @@
 	)
 	(global_label "WRITE_ENABLE"
 		(shape input)
-		(at 431.8 154.94 0)
+		(at 431.8 181.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -25239,7 +25342,7 @@
 		)
 		(uuid "d1b7ac22-1d9e-468c-85b8-bb848deff695")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 448.2108 154.94 0)
+			(at 448.2108 181.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -25845,7 +25948,7 @@
 	)
 	(global_label "WR_ADDR_2"
 		(shape input)
-		(at 419.1 160.02 180)
+		(at 419.1 186.69 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -25855,7 +25958,7 @@
 		)
 		(uuid "ec3570f1-f634-467a-bf11-ec0630abb825")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 405.3501 160.02 0)
+			(at 405.3501 186.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -26329,7 +26432,7 @@
 	)
 	(global_label "RD_ADDR_3"
 		(shape input)
-		(at 431.8 165.1 0)
+		(at 431.8 191.77 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -26339,7 +26442,7 @@
 		)
 		(uuid "fa29ffa4-ee3d-4c55-bebb-e13e3a572771")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 445.3685 165.1 0)
+			(at 445.3685 191.77 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -26373,7 +26476,7 @@
 	)
 	(global_label "~{CLOCK}"
 		(shape output)
-		(at 419.1 193.04 180)
+		(at 419.1 163.83 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -26383,7 +26486,7 @@
 		)
 		(uuid "fa8cfa66-b226-41d9-bbbf-684ed1f0891d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 409.9462 193.04 0)
+			(at 409.9462 163.83 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -41591,7 +41694,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_02x08_Odd_Even")
-		(at 424.18 185.42 0)
+		(at 424.18 156.21 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -41600,7 +41703,7 @@
 		(fields_autoplaced yes)
 		(uuid "957fad6b-f325-436f-ab03-096d0d563c8b")
 		(property "Reference" "J3"
-			(at 425.45 171.45 0)
+			(at 425.45 142.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -41608,7 +41711,7 @@
 			)
 		)
 		(property "Value" "bus clu 3"
-			(at 425.45 173.99 0)
+			(at 425.45 144.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -41616,7 +41719,7 @@
 			)
 		)
 		(property "Footprint" "edge_connector:conector 02x08"
-			(at 424.18 185.42 0)
+			(at 424.18 156.21 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -41625,7 +41728,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 424.18 185.42 0)
+			(at 424.18 156.21 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -41634,7 +41737,7 @@
 			)
 		)
 		(property "Description" "Generic connector, double row, 02x08, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 424.18 185.42 0)
+			(at 424.18 156.21 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -51689,7 +51792,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_02x08_Odd_Even")
-		(at 424.18 157.48 0)
+		(at 424.18 184.15 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -51698,7 +51801,7 @@
 		(fields_autoplaced yes)
 		(uuid "eaa7a46f-3996-4b2c-a6c3-dd83bb02891f")
 		(property "Reference" "J2"
-			(at 425.45 143.51 0)
+			(at 425.45 170.18 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -51706,7 +51809,7 @@
 			)
 		)
 		(property "Value" "bus clu 2"
-			(at 425.45 146.05 0)
+			(at 425.45 172.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -51714,7 +51817,7 @@
 			)
 		)
 		(property "Footprint" "edge_connector:conector 02x08"
-			(at 424.18 157.48 0)
+			(at 424.18 184.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -51723,7 +51826,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 424.18 157.48 0)
+			(at 424.18 184.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -51732,7 +51835,7 @@
 			)
 		)
 		(property "Description" "Generic connector, double row, 02x08, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 424.18 157.48 0)
+			(at 424.18 184.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)

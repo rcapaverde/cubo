@@ -4,6 +4,7 @@ from typing import Optional
 
 class Testbench_CLU:
     tb: Testbench = None
+    clock_level: int = 0
 
     # data[0..7]
     pins_data = [25, 1, 2, 3, 4, 5, 6, 30]
@@ -41,22 +42,25 @@ class Testbench_CLU:
         self.tb.set_pin_direction([self.pin_break,self.pin_pclr, self.pin_pcia], "i")
         self.tb.set_pin_direction([self.pin_reset, self.pin_clock, self.pin_int_requested], "o")
         self.tb.set_pin_direction([self.pin_ula_enable, self.pin_write_enable], "i")
-        self.tb.set_pin_direction([self.pin_zero_flag, self.pin_carry_flag, self.pin_overflow_flag, self.pin_negative_flag, self.pin_int_mask], "o")
+        self.tb.set_pin_direction([self.pin_zero_flag, self.pin_carry_flag, self.pin_overflow_flag, self.pin_negative_flag], "o")
+        self.tb.set_pin_direction([self.pin_int_mask], "i")
 
     def clock(self, ticks: int = 1, delay: float = 0.1):
         for _ in range(0, ticks):
-            self.tb.write_pin(self.pin_clock, 1)
-            sleep(delay / 2)
             self.tb.write_pin(self.pin_clock, 0)
             sleep(delay / 2)
+            self.tb.write_pin(self.pin_clock, 1)
+            sleep(delay / 2)
+        self.clock_level = 1
 
     def halfclock(self, state: Optional[int] = None):
         if state is None:
-            state = 1 - self.tb.read_pin(self.pin_clock)[0]
+            state = 1 - self.clock_level
         self.tb.write_pin(self.pin_clock, state)
+        self.clock_level = state
 
     def read_clock(self) -> int:
-        return self.tb.read_pin(self.pin_clock)[0]
+        return self.clock_level
 
     def reset(self):
         self.tb.write_pin(self.pin_reset, 1)
@@ -65,7 +69,7 @@ class Testbench_CLU:
         sleep(0.1)
 
     def interrupt(self, value: int) -> bool:
-        return self.tb.write_pins_from_int(self.pin_int_requested, value)
+        return self.tb.write_pin(self.pin_int_requested, value)
 
     def write_data(self, value: int) -> bool:
         return self.tb.write_pins_from_int(self.pins_data, value)
@@ -80,19 +84,19 @@ class Testbench_CLU:
         return self.tb.read_pins_to_int(self.pins_address)
 
     def read_break(self) -> int:
-        return self.tb.read_pin(self.pin_break)[0]
+        return self.tb.read_pin(self.pin_break)
 
     def read_pclr(self) -> int:
-        return self.tb.read_pin(self.pin_pclr)[0]
+        return self.tb.read_pin(self.pin_pclr)
 
     def read_pcia(self) -> int:
-        return self.tb.read_pin(self.pin_pcia)[0]
+        return self.tb.read_pin(self.pin_pcia)
 
     def read_ula_enable(self) -> int:
-        return self.tb.read_pin(self.pin_ula_enable)[0]
+        return self.tb.read_pin(self.pin_ula_enable)
 
     def read_write_enable(self) -> int:
-        return self.tb.read_pin(self.pin_write_enable)[0]
+        return self.tb.read_pin(self.pin_write_enable)
 
     def zero_flag(self, value: int):
         self.tb.write_pin(self.pin_zero_flag, value)
@@ -107,7 +111,7 @@ class Testbench_CLU:
         self.tb.write_pin(self.pin_negative_flag, value)
 
     def int_mask(self) -> int:
-        return self.tb.read_pin(self.pin_int_mask)[0]
+        return self.tb.read_pin(self.pin_int_mask)
 
     def check_fetch(self) -> int:
         rd_addr = self.read_rd_addr()

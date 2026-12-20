@@ -47,7 +47,7 @@ class Testbench:
         return result == "+OK"
 
     def write_pin(self, pin: int, value: int) -> bool:
-        return self.write_pins([pin], value)
+        return self.write_pins({pin: value})
 
     def write_pins(self, pin_list: dict[int, int]) -> bool:
         pins: str = ""
@@ -75,8 +75,8 @@ class Testbench:
         result = list[int]()
         for pin in pin_list:
             bits += f"r{pin}"
-        self.tb.fp.write(f"{bits}\n".encode())
-        read_result = self.tb.read_result().strip().split()
+        self.fp.write(f"{bits}\n".encode())
+        read_result = self.read_result().strip().split()
         if len(read_result) != 2 or read_result[1] != "+OK":
             return None
         for c in read_result[0]:

@@ -59,21 +59,21 @@ def try_break(clu: Testbench_CLU):
     print("FETCH -> BREAK")
     clu.write_data(0x05)
     pin_assert("fetch", clu.check_fetch(), 1)
-    clu.halfclock(1)
+    clu.halfclock()
 
     # valida se o BREAK foi ativado
     sig_break = clu.read_break()
-    pin_assert("break", sig_break, 1)
+    pin_assert("break", sig_break, 0)
 
-    clu.halfclock(0)
+    clu.halfclock()
     # valida se o BREAK foi desativado
     sig_break = clu.read_break()
-    pin_assert("break", sig_break, 0)
+    pin_assert("break", sig_break, 1)
 
 def try_halt(clu: Testbench_CLU):
     # instrução HALT
     print("FETCH -> HALT")
-    clu.write_data(0x04)
+    clu.write_data(0x84)
     pin_assert("fetch", clu.check_fetch(), 1)
     clu.clock()
 
@@ -100,15 +100,15 @@ def try_swlr(clu: Testbench_CLU):
 
     # valida se PCLR foi ativado
     pclr = clu.read_pclr()
-    pin_assert("pclr", pclr, 1)
+    pin_assert("pclr", pclr, 0)
 
     clu.clock()
     # valida se PCLR foi desativado
     pclr = clu.read_pclr()
-    pin_assert("pclr", pclr, 0)
+    pin_assert("pclr", pclr, 1)
 
 def try_swia(clu: Testbench_CLU):
-    # instrução SWLR
+    # instrução SWIA
     print("FETCH -> SWIA")
     clu.write_data(0x87)
     pin_assert("fetch", clu.check_fetch(), 1)
@@ -116,12 +116,12 @@ def try_swia(clu: Testbench_CLU):
 
     # valida se PCIA foi ativado
     pcia = clu.read_pcia()
-    pin_assert("pcia", pcia, 1)
+    pin_assert("pcia", pcia, 0)
 
     clu.clock()
     # valida se PCIA foi desativado
     pcia = clu.read_pcia()
-    pin_assert("pcia", pcia, 0)
+    pin_assert("pcia", pcia, 1)
 
 def try_mov_r8_r8(clu: Testbench_CLU):
     # instrução MOV r8,r8
@@ -260,8 +260,8 @@ def try_jz(clu: Testbench_CLU):
             wr_addr = clu.read_wr_addr()
             rd_addr = clu.read_rd_addr()
             wr_enable = clu.read_write_enable()
-            pin_assert("wr_addr", wr_addr, 2 + cycle)
-            pin_assert("rd_addr", rd_addr, 8 + cycle)
+            pin_assert("wr_addr", wr_addr, 24 + cycle)
+            pin_assert("rd_addr", rd_addr, 6 + cycle)
             pin_assert("wr_enable", wr_enable, caso)
             clu.clock()
 
@@ -313,6 +313,9 @@ def main():
     clu.clock()
 
     try_reset(clu)
+
+    try_nop(clu)
+    try_nop(clu)
     try_nop(clu)
     try_ei(clu)
     try_di(clu)
